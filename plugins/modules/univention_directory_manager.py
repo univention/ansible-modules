@@ -320,12 +320,39 @@ class UDMAnsibleModule:
             obj_by_property.append(obj)
         return obj_by_property
 
+    def _get_udm_obj_by_position_and_name(self):
+        if not self.ansible_params['position']:
+            return []
+        try:
+            set_props = self.ansible_params['set_properties']
+            id_prop = self.udm_module.meta.identifying_property
+            id_attr = self.mapping.mapName(id_prop)
+            prop = next(prop for prop in set_props if prop['property'] == id_prop)
+            dn = "{}={},{}".format(id_attr, prop['value'], self.ansible_params['position'])
+            obj = self.udm_module.get(dn)
+            return [obj]
+        except univention.udm.exceptions.NoObject:
+            return []
+        except univention.udm.exceptions.WrongObjectType:
+            return []
+        except TypeError:
+            return []
+
     def _get_udm_obj_by_filter(self):
         obj_by_filter = []
         if self.ansible_params['filter']:
             for obj in self.udm_module.search(self.ansible_params['filter']):
                 obj_by_filter.append(obj)
         return obj_by_filter
+
+    def _get_udm_obj_by_dn(self):
+        if not self.ansible_params['dn']:
+            return []
+        try:
+            obj = self.udm_module.get(self.ansible_params['dn'])
+            return [obj]
+        except univention.udm.exceptions.NoObject:
+            return []
 
     def _encoder(self, obj, prop):
         """
@@ -534,10 +561,15 @@ class UDMAnsibleModule:
         self._check_univention_import_errors()
         udm_con = self._get_udm_connection()
         self.udm_module = self._get_udm_module(udm_con, self.ansible_params['module'])
+        self.mapping = self.udm_module._orig_udm_module.mapping
         self._extract_properties_from_dn()
         # get udm_objects
-        udm_objects = self._get_udm_obj_by_filter()
-        udm_objects += self._get_udm_obj_by_property()
+        udm_objects = self._get_udm_obj_by_dn()
+        udm_objects += self._get_udm_obj_by_position_and_name()
+        udm_objects += self._get_udm_obj_by_filter()
+        if len(udm_objects) == 0:
+            udm_objects += self._get_udm_obj_by_property()
+        udm_objects = list({obj.dn: obj for obj in udm_objects}.values()) # remove duplicates
         # State present
         if self.ansible_params['state'] == 'present':
             for obj in udm_objects:

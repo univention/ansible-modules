@@ -230,19 +230,9 @@
 
 - name: "Check existing Object don't return traceback and does not change"
   univention_directory_manager:
-    module: "portals/category"
+    module: "container/cn"
     state: "present"
-    dn: "cn=domain-service,cn=category,cn=portals,cn=univention,{{ base_dn.stdout }}"
-    set_properties:
-      - property: "displayName"
-        value:
-          en_US: "Applications"
-          de_DE: "Applikation"
-          fr_FR: "Applications"
-      - property: "entries"
-        value:
-          - "cn=login-ucs,cn=entry,cn=portals,cn=univention,{{ base_dn.stdout }}"
-          - "cn=login-saml,cn=entry,cn=portals,cn=univention,{{ base_dn.stdout }}"
+    dn: "cn=univention,{{ base_dn.stdout }}"
   register: "existing"
   failed_when:
     - "existing.changed"
@@ -358,3 +348,39 @@
     module: "shares/share"
     state: "absent"
     filter: "(cn=test)"
+
+- name: "Create nested containers of same name (1/2)"
+  univention_directory_manager:
+    module: "container/cn"
+    state: "present"
+    set_properties:
+      - property: "name"
+        value: "nested"
+    position: "{{ base_dn.stdout }}"
+
+- name: "Create nested containers of same name (2/2)"
+  univention_directory_manager:
+    module: "container/cn"
+    state: "present"
+    set_properties:
+      - property: "name"
+        value: "nested"
+    position: "cn=nested,{{ base_dn.stdout }}"
+
+- name: "Remove nested containers of same name (1/2)"
+  univention_directory_manager:
+    module: "container/cn"
+    state: "absent"
+    set_properties:
+      - property: "name"
+        value: "nested"
+    position: "cn=nested,{{ base_dn.stdout }}"
+
+- name: "Remove nested containers of same name (2/2)"
+  univention_directory_manager:
+    module: "container/cn"
+    state: "absent"
+    set_properties:
+      - property: "name"
+        value: "nested"
+    position: "{{ base_dn.stdout }}"
