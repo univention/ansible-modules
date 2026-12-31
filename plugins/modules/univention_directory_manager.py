@@ -569,7 +569,7 @@ class UDMAnsibleModule:
         udm_objects += self._get_udm_obj_by_filter()
         if len(udm_objects) == 0:
             udm_objects += self._get_udm_obj_by_property()
-        udm_objects = list({obj.dn: obj for obj in udm_objects}.values()) # remove duplicates
+        udm_objects = list({obj.dn: obj for obj in udm_objects}.values())  # remove duplicates
         # State present
         if self.ansible_params['state'] == 'present':
             for obj in udm_objects:
