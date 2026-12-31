@@ -192,6 +192,20 @@ EXAMPLES = r"""
     unset_properties:
       - property: 'groups'
         value: 'cn=local users,cn=groups,$ldap_base'
+
+# add a policy reference
+- name: "Create group with policy"
+  univention_directory_manager:
+    module: "groups/group"
+    state: "present"
+    dn: "cn=Test Domain Group,cn=groups,$ldap_base"
+    policies:
+      - "cn=default-umc-users,cn=UMC,cn=policies,$ldap_base"
+    set_properties:
+      - property: "description"
+        value: "Test Group"
+      - property: "sambaGroupType"
+        value: "2"
 """
 
 RETURN = r"""
